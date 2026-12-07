@@ -8,7 +8,7 @@ component classes without sharing a lifecycle.
 An API key is required to build the model-backed half of the stack. Without one
 the process still starts — a container that refuses to boot makes `/health`
 unreachable precisely when someone is trying to find out what is wrong — but the
-endpoints that need it answer 503 with a stated reason, and the gap is logged at
+endpoints that need it answer 502 with a stated reason, and the gap is logged at
 startup rather than discovered at the first request.
 """
 

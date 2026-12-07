@@ -2,7 +2,7 @@
 # directly; nothing depends on make.
 
 .DEFAULT_GOAL := help
-.PHONY: help install dev test unit integration lint typecheck check format up down logs ingest
+.PHONY: help install dev studio test unit integration lint typecheck check format up down logs ingest
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -13,6 +13,9 @@ install: ## Sync dependencies, including dev
 
 dev: ## Run the API with reload
 	uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+
+studio: ## Run the LangGraph dev server for LangSmith Studio
+	uv run --with "langgraph-cli[inmem]" langgraph dev
 
 test: ## Run every test
 	uv run pytest

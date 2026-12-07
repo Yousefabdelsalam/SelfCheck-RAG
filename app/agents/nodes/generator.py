@@ -17,7 +17,6 @@ _TEMPLATE = "answer_generator"
 _NO_CONTEXT_ANSWER = (
     "I could not find anything in the indexed documents that answers this question."
 )
-_FAILED_ANSWER = "The answer could not be generated because the language model was unreachable."
 
 
 class AnswerGeneratorNode(Component):
@@ -74,8 +73,11 @@ class AnswerGeneratorNode(Component):
         try:
             answer = await self._chat.complete(prompt, query)
         except DependencyError:
+            # There is no answer to return. A canned apology would be cached,
+            # remembered, and judged by the critic as if the model had written
+            # it; failing the run is the only honest outcome.
             self.logger.warning("agent.generation_failed")
-            return RAGState(answer=_FAILED_ANSWER, trace=[f"{NODE}:failed"])
+            raise
 
         self.logger.info(
             "agent.generated",

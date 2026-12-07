@@ -41,6 +41,35 @@ Ingestion also runs offline, without the API:
 uv run python -m app.ingestion handbook.pdf policies.pdf
 ```
 
+## LangSmith and Studio
+
+Tracing is configured with the double-underscore names below, not the standard
+`LANGSMITH_*` ones. When `LANGSMITH__ENABLED` is not `true`, the app switches
+tracing off even if `LANGSMITH_TRACING` is set in your shell.
+
+```bash
+LANGSMITH__ENABLED=true
+LANGSMITH__API_KEY=lsv2_...
+LANGSMITH__PROJECT=agentic-rag
+```
+
+Leaving a key blank is the same as not setting it. Traces appear at
+<https://smith.langchain.com> under the `agentic-rag` project.
+
+To drive the graph from LangSmith Studio, run the LangGraph dev server. The CLI
+is deliberately not a project dependency; `--with` adds it for this one run:
+
+```bash
+uv run --with "langgraph-cli[inmem]" langgraph dev
+```
+
+Then open <https://smith.langchain.com/studio/?baseUrl=http://127.0.0.1:2024>,
+choose `agentic_rag`, and give it `{"query": "...", "session_id": "studio-1"}`.
+Studio runs the graph directly, so it bypasses the answer cache. Do not run it
+at the same time as the API: both open the same local `.chroma` directory. If no
+traces appear from Studio, also export the standard `LANGSMITH_API_KEY`,
+`LANGSMITH_TRACING=true`, and `LANGSMITH_PROJECT` in the shell.
+
 ## Docker
 
 ```bash

@@ -10,3 +10,6 @@ dist/
 build/
 *.egg-info/
 .claude/
+# LangGraph dev server state and run logs
+.langgraph_api/
+*.log

@@ -33,9 +33,15 @@ class Indexer(Component):
             return 0
 
         batches = list(_batched(chunks, self._batch_size))
-        async with anyio.create_task_group() as group:
-            for batch in batches:
-                group.start_soon(self._index_batch, batch)
+        try:
+            async with anyio.create_task_group() as group:
+                for batch in batches:
+                    group.start_soon(self._index_batch, batch)
+        except BaseExceptionGroup as failures:
+            # A task group reports failures as a group, which no error handler
+            # above this point recognises: a dependency outage would surface as
+            # a 500 instead of the 502 it is. Re-raise the underlying error.
+            raise _first_failure(failures) from failures
 
         self.logger.info("ingestion.indexed", chunks=len(chunks), batches=len(batches))
         return len(chunks)
@@ -43,6 +49,14 @@ class Indexer(Component):
     async def _index_batch(self, batch: list[Document]) -> None:
         async with self._limit:
             await self._store.upsert(batch)
+
+
+def _first_failure(failures: BaseExceptionGroup[BaseException]) -> BaseException:
+    """Return the first leaf exception, descending through nested groups."""
+    first = failures.exceptions[0]
+    while isinstance(first, BaseExceptionGroup):
+        first = first.exceptions[0]
+    return first
 
 
 def _batched(documents: Sequence[Document], size: int) -> Iterator[list[Document]]:

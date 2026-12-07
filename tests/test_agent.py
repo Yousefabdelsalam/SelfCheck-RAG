@@ -43,6 +43,7 @@ from app.retrieval.filters import FilterOperator
 from app.retrieval.query import RetrievalQuery, RetrievalResult, SearchType
 from app.tools.base import ToolRegistry
 from app.tools.calculator import CalculatorTool
+from app.tools.common import ToolResult
 
 # --------------------------------------------------------------------------- doubles
 
@@ -587,13 +588,41 @@ async def test_planner_failure_still_produces_a_usable_plan() -> None:
     assert plan.search_text == "leave policy"
 
 
-async def test_retrieval_failure_yields_no_documents_rather_than_an_error() -> None:
+async def test_retrieval_failure_with_nothing_else_to_answer_from_fails_the_run() -> None:
     node = RetrieverNode(FakeRetrieverFactory(FakeRetriever([], fail=True)))  # type: ignore[arg-type]
 
-    update = await node(RAGState(query="q", plan=_PLAN))
+    with pytest.raises(DependencyError, match="store down"):
+        await node(RAGState(query="q", plan=_PLAN))
+
+
+async def test_retrieval_failure_degrades_when_a_tool_already_answered() -> None:
+    node = RetrieverNode(FakeRetrieverFactory(FakeRetriever([], fail=True)))  # type: ignore[arg-type]
+    tool_results = [ToolResult(tool="calculator", input="1+1", output="2")]
+
+    update = await node(RAGState(query="q", plan=_PLAN, tool_results=tool_results))
 
     assert update["documents"] == []
     assert update["trace"] == ["retriever:failed"]
+
+
+async def test_generation_failure_fails_the_run_instead_of_inventing_an_answer() -> None:
+    chat = FakeChatService()
+    chat.fail_on = {"text"}
+
+    with pytest.raises(DependencyError, match="chat down"):
+        await AnswerGeneratorNode(chat, _settings())(  # type: ignore[arg-type]
+            RAGState(query="q", documents=[_document("d1", "text")])
+        )
+
+
+async def test_an_unreachable_store_fails_the_whole_run_without_replanning() -> None:
+    chat = FakeChatService(QueryAnalysis=[_ANALYSIS], RetrievalPlan=[_PLAN])
+    retriever = FakeRetriever([], fail=True)
+
+    with pytest.raises(DependencyError):
+        await _agent(chat, retriever).invoke(_request())
+
+    assert len(retriever.queries) == 1, "an outage must not be retried by replanning"
 
 
 async def test_a_failed_critic_records_zero_confidence_instead_of_approving() -> None:

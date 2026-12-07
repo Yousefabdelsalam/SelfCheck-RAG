@@ -43,11 +43,15 @@ class RetrieverNode(Component):
         try:
             result = await self._factory.for_query(query).search(query)
         except DependencyError:
-            # An unreachable store is not a reason to abandon the run: the
-            # generator will report that it has no context, and the critic will
-            # mark the context insufficient.
             self.logger.warning("agent.retrieval_failed", search_type=str(plan.search_type))
-            return RAGState(documents=[], trace=[f"{NODE}:failed"])
+            if any(result.ok for result in state.get("tool_results", [])):
+                # Tools already produced something to answer from, so the run
+                # can still be useful without documents.
+                return RAGState(documents=[], trace=[f"{NODE}:failed"])
+            # With nothing to answer from, carrying on would end in "I could not
+            # find anything" at full confidence — an outage dressed as a finding,
+            # after two pointless replans. Fail the run so the caller sees why.
+            raise
 
         documents = list(result.documents)
         self.logger.info(

@@ -3,15 +3,30 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field, SecretStr, model_validator
+from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.costs import DEFAULT_PRICES, ModelPrice
 
 Environment = Literal["local", "dev", "staging", "prod"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+
+
+def _blank_is_unset(value: Any) -> Any:
+    """Read an empty or whitespace-only string as "not provided".
+
+    `.env.example` ships `OPENAI__API_KEY=` with nothing after the sign. Without
+    this, that arrives as an empty secret rather than no secret, so the "no key,
+    start degraded" path is skipped and the process dies later with an error
+    that never mentions the setting.
+    """
+    if isinstance(value, str) and not value.strip():
+        return None
+    if isinstance(value, SecretStr) and not value.get_secret_value().strip():
+        return None
+    return value
 
 
 class ServerSettings(BaseModel):
@@ -39,6 +54,8 @@ class OpenAISettings(BaseModel):
     embedding_model: str = "text-embedding-3-small"
     timeout_seconds: float = 60.0
     max_retries: int = 3
+
+    blank_secrets_are_unset = field_validator("api_key", "base_url", mode="before")(_blank_is_unset)
 
 
 class ChromaSettings(BaseModel):
@@ -109,6 +126,8 @@ class LangSmithSettings(BaseModel):
     api_key: SecretStr | None = None
     project: str = "agentic-rag"
     endpoint: str = "https://api.smith.langchain.com"
+
+    blank_secrets_are_unset = field_validator("api_key", mode="before")(_blank_is_unset)
 
 
 class MemorySettings(BaseModel):

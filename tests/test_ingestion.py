@@ -2,10 +2,12 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 
 from app.config.settings import ChromaSettings, IngestionSettings
+from app.core.exceptions import DependencyError
 from app.ingestion.chunker import RecursiveChunker
 from app.ingestion.indexer import Indexer
 from app.ingestion.loader import PdfDocumentLoader
@@ -134,6 +136,20 @@ async def test_indexer_batches_upserts(tmp_path: Path) -> None:
         assert sorted(len(call) for call in embeddings.calls) == [1, 2, 2]
     finally:
         await store.close()
+
+
+async def test_indexer_raises_the_underlying_error_not_a_task_group() -> None:
+    """A failed batch must reach the API as a DependencyError (502), not an ExceptionGroup (500)."""
+
+    class FailingStore:
+        async def upsert(self, documents: list[Document]) -> None:
+            raise DependencyError("Embedding request failed")
+
+    indexer = Indexer(cast(Any, FailingStore()), IngestionSettings(upsert_batch_size=1))
+    chunks = [Document(id=f"chunk-{index}", content="text", metadata={}) for index in range(3)]
+
+    with pytest.raises(DependencyError, match="Embedding request failed"):
+        await indexer.index(chunks)
 
 
 async def test_pipeline_ingests_pdf_into_chroma(tmp_path: Path, pdf_path: Path) -> None:

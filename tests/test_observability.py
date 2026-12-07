@@ -8,7 +8,7 @@ import pytest
 from langsmith import Client
 from langsmith.run_helpers import tracing_context
 
-from app.config.settings import LangSmithSettings, ObservabilitySettings
+from app.config.settings import LangSmithSettings, ObservabilitySettings, Settings
 from app.core.costs import DEFAULT_PRICES, ModelPrice, estimate_cost, estimate_tokens
 from app.core.observability import (
     record,
@@ -110,6 +110,29 @@ def test_tracing_is_off_without_an_api_key() -> None:
     assert os.environ["LANGSMITH_TRACING"] == "false"
     assert "LANGCHAIN_API_KEY" not in os.environ
     assert not tracing_enabled()
+
+
+def test_a_blank_api_key_is_read_as_unset(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`.env.example` ships empty keys; an empty key must not count as a key."""
+    monkeypatch.setenv("OPENAI__API_KEY", "")
+    monkeypatch.setenv("LANGSMITH__ENABLED", "true")
+    monkeypatch.setenv("LANGSMITH__API_KEY", "   ")
+
+    settings = Settings(_env_file=None)  # type: ignore[call-arg]
+
+    assert settings.openai.api_key is None
+    assert settings.langsmith.api_key is None
+    configure_tracing(settings.langsmith)
+    assert not tracing_enabled()
+
+
+def test_a_real_api_key_is_kept(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENAI__API_KEY", "sk-real")
+
+    settings = Settings(_env_file=None)  # type: ignore[call-arg]
+
+    assert settings.openai.api_key is not None
+    assert settings.openai.api_key.get_secret_value() == "sk-real"
 
 
 def test_tracing_disabled_by_configuration() -> None:
