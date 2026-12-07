@@ -329,3 +329,36 @@ graph, and HTTP app all run. No test reaches the network.
   with the CLI. Either set `RAG_CACHE_REDIS_URL` or ingest through `/upload`.
 - **Cost figures are estimates** from a local price table, and embedding token
   counts are approximated from text length because the endpoint reports none.
+
+# Load tests (Grafana k6)
+
+Install: `winget install k6 --source winget`. Start the API, then run from this folder.
+
+| Script | Tests | Uses paid OpenAI calls |
+| --- | --- | --- |
+| `smoke.js` | health, ready, cache stats | No |
+| `upload.js` | ingests `handbook.pdf` once | Yes |
+| `chat.js` | chat, cached and uncached latency | Yes, on cache misses |
+| `stream.js` | streaming chat | Yes, on cache misses |
+| `conversation.js` | multi-turn sessions | Yes |
+
+Run all: `powershell -ExecutionPolicy Bypass -File .\run-all.ps1`
+
+## Results of `chat.js` (local machine, one worker)
+
+| | Cache on | Cache off |
+| --- | --- | --- |
+| Virtual users | 3 | 2 |
+| Requests | 122 | 21 |
+| Failed | 0% | 0% |
+| Cache hit rate | 95.1% | 0% |
+| Median response | 24 ms | 9 s |
+| p95 response | 48 ms | 12 s |
+
+The hit rate is high because the test repeats four questions. These are light-load
+baselines, not capacity limits.
+
+
+## Load testing
+
+k6 scripts and baseline results are in [`loadtest/`](loadtest/README.md).

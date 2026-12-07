@@ -1,0 +1,54 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 287 >>
+stream
+BT /F1 12 Tf 72 720 Td 18 TL (Annual leave policy) Tj T* (Full-time staff receive 25 days of paid annual leave per year.) Tj T* (Part-time staff receive annual leave pro rata, based on contracted hours.) Tj T* (Unused leave of up to 5 days may be carried over to the next year.) Tj T* ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 254 >>
+stream
+BT /F1 12 Tf 72 720 Td 18 TL (Resignation and notice) Tj T* (Employees must give 30 days written notice of resignation.) Tj T* (Employees on probation give 7 days written notice.) Tj T* (Notice is given in writing to the line manager and to HR.) Tj T* ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 9 0 R >>
+endobj
+9 0 obj
+<< /Length 245 >>
+stream
+BT /F1 12 Tf 72 720 Td 18 TL (Remote work) Tj T* (Remote work requests are approved by the line manager.) Tj T* (Staff may work remotely up to 2 days per week.) Tj T* (Remote work from another country requires written approval from HR.) Tj T* ET
+endstream
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000127 00000 n 
+0000000197 00000 n 
+0000000323 00000 n 
+0000000661 00000 n 
+0000000787 00000 n 
+0000001092 00000 n 
+0000001218 00000 n 
+trailer
+<< /Size 10 /Root 1 0 R >>
+startxref
+1514
+%%EOF
